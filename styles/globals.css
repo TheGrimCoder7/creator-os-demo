@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-mist text-ink font-sans antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  @apply font-sans;
+}
+
+::selection {
+  @apply bg-teal-200 text-ink;
+}
+
+.glass-panel {
+  @apply border border-white/60 bg-white/80 shadow-soft backdrop-blur-xl;
+}
+
+.surface-panel {
+  @apply rounded-[28px] border border-teal-100/80 bg-white shadow-soft;
+}
+
+.teal-ring {
+  @apply ring-1 ring-teal-200/80 ring-offset-0;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(13, 148, 136, 0.25);
+  border-radius: 999px;
+}
