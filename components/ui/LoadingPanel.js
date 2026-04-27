@@ -7,7 +7,7 @@ export default function LoadingPanel({ title, steps }) {
         </span>
         <h3 className="mt-4 font-display text-2xl font-semibold text-ink">{title}</h3>
         <p className="mt-3 max-w-xl text-sm leading-6 text-slate">
-          Simulating Creator OS intelligence across audience signals, content momentum, and monetization fit.
+          Simulating audience signals, creator fit, and next-best actions.
         </p>
       </div>
 
@@ -27,4 +27,3 @@ export default function LoadingPanel({ title, steps }) {
     </div>
   );
 }
-

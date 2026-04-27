@@ -1,6 +1,16 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
-const STORAGE_KEY = "creator-os-memory-v1";
+import { demoCampaignInput, demoCreatorProfile } from "@/data/mockData";
+import {
+  generateAnalytics,
+  generateCampaignStrategy,
+  generateContentPlan,
+  generateCreatorInsights,
+  getGamificationSnapshot,
+  matchCreatorsToCampaign
+} from "@/utils/aiEngine";
+
+const STORAGE_KEY = "creator-os-memory-v2";
 
 const AppStateContext = createContext(null);
 
@@ -17,7 +27,8 @@ const initialState = {
   campaignSession: null,
   workspaceSession: null,
   copilotMessages: getInitialMessages(),
-  isCopilotOpen: false
+  isCopilotOpen: false,
+  demoMode: false
 };
 
 export function AppStateProvider({ children }) {
@@ -72,7 +83,10 @@ export function AppStateProvider({ children }) {
       saveCreatorSession: (creatorSession) =>
         setState((current) => ({
           ...current,
-          creatorSession
+          creatorSession,
+          campaignSession: null,
+          workspaceSession: null,
+          demoMode: false
         })),
       saveCampaignSession: (campaignSession, workspaceSession) =>
         setState((current) => ({
@@ -85,6 +99,76 @@ export function AppStateProvider({ children }) {
           ...current,
           workspaceSession
         })),
+      toggleCreatorTask: (taskId) =>
+        setState((current) => {
+          if (!current.creatorSession?.insights?.growthTasks?.length) {
+            return current;
+          }
+
+          const nextTasks = current.creatorSession.insights.growthTasks.map((task) =>
+            task.id === taskId ? { ...task, done: !task.done } : task
+          );
+          const xpDelta = nextTasks.reduce((sum, task, index) => {
+            const previousTask = current.creatorSession.insights.growthTasks[index];
+
+            if (task.done && !previousTask.done) {
+              return sum + task.xp;
+            }
+
+            if (!task.done && previousTask.done) {
+              return sum - task.xp;
+            }
+
+            return sum;
+          }, 0);
+          const previousGamification = current.creatorSession.insights.gamification;
+          const nextBrandReadyPercent = previousGamification.brandReadyPercent + (xpDelta > 0 ? 2 : xpDelta < 0 ? -2 : 0);
+          const nextGamification = {
+            ...previousGamification,
+            ...getGamificationSnapshot(
+              previousGamification.xp + xpDelta,
+              nextBrandReadyPercent,
+              previousGamification.streakDays + (xpDelta > 0 ? 1 : 0)
+            )
+          };
+
+          return {
+            ...current,
+            creatorSession: {
+              ...current.creatorSession,
+              insights: {
+                ...current.creatorSession.insights,
+                growthTasks: nextTasks,
+                gamification: nextGamification
+              }
+            }
+          };
+        }),
+      toggleWorkspaceChecklist: (label) =>
+        setState((current) => {
+          if (!current.workspaceSession?.deliverablesChecklist?.length) {
+            return current;
+          }
+
+          const nextChecklist = current.workspaceSession.deliverablesChecklist.map((item) =>
+            item.label === label ? { ...item, done: !item.done } : item
+          );
+          const doneCount = nextChecklist.filter((item) => item.done).length;
+          const allDone = doneCount === nextChecklist.length;
+
+          return {
+            ...current,
+            workspaceSession: {
+              ...current.workspaceSession,
+              status: allDone ? "Completed" : "Active",
+              deliverablesChecklist: nextChecklist,
+              rewards: {
+                ...current.workspaceSession.rewards,
+                xpEarned: 85 + doneCount * 10
+              }
+            }
+          };
+        }),
       addCopilotMessage: (message) =>
         setState((current) => ({
           ...current,
@@ -95,6 +179,71 @@ export function AppStateProvider({ children }) {
           ...current,
           isCopilotOpen
         })),
+      startDemo: async () => {
+        const insights = await generateCreatorInsights(demoCreatorProfile);
+        const contentPlan = await generateContentPlan(demoCreatorProfile);
+        const creatorSession = {
+          profile: demoCreatorProfile,
+          insights,
+          contentPlan,
+          generatedAt: new Date().toISOString()
+        };
+        const matchedCreators = await matchCreatorsToCampaign(demoCampaignInput, {
+          creatorSession,
+          discoveryFilters: {
+            niche: demoCampaignInput.category,
+            minEngagement: "5.5",
+            minConversion: "70"
+          }
+        });
+        const strategy = await generateCampaignStrategy(demoCampaignInput, {
+          creatorSession,
+          matchedCreators
+        });
+        const workspaceSession = await generateAnalytics(
+          {
+            input: demoCampaignInput,
+            strategy,
+            matchedCreators
+          },
+          { creatorSession }
+        );
+        const campaignSession = {
+          input: demoCampaignInput,
+          discoveryFilters: {
+            niche: demoCampaignInput.category,
+            minEngagement: "5.5",
+            minConversion: "70"
+          },
+          matchedCreators,
+          fullMatchPool: matchedCreators,
+          strategy,
+          analytics: workspaceSession,
+          generatedAt: new Date().toISOString()
+        };
+
+        setState((current) => ({
+          ...current,
+          creatorSession,
+          campaignSession,
+          workspaceSession,
+          demoMode: true,
+          copilotMessages: [
+            getInitialMessages()[0],
+            {
+              role: "assistant",
+              title: "Demo ready",
+              body: "Riya's creator profile, brand brief, and workspace are now connected."
+            }
+          ]
+        }));
+
+        return {
+          creatorSession,
+          campaignSession,
+          workspaceSession
+        };
+      },
       clearMemory: () =>
         setState({
           ...initialState,

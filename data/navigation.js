@@ -1,18 +1,22 @@
 export const navigationItems = [
   {
     href: "/",
-    label: "Creator Dashboard",
+    label: "Home",
+    shortLabel: "Home"
+  },
+  {
+    href: "/creator",
+    label: "Creator",
     shortLabel: "Creator"
   },
   {
     href: "/brand-builder",
-    label: "Brand Builder",
+    label: "Brand",
     shortLabel: "Brand"
   },
   {
     href: "/workspace",
-    label: "Campaign Workspace",
-    shortLabel: "Workspace"
+    label: "Workspace",
+    shortLabel: "Work"
   }
 ];
-

@@ -17,6 +17,11 @@ export default function AICopilotPanel() {
   } = useAppState();
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const quickContext = creatorSession?.profile?.niche
+    ? `${creatorSession.profile.niche} creator loaded`
+    : campaignSession?.input?.category
+      ? `${campaignSession.input.category} campaign loaded`
+      : "Ask about growth, brands, or campaigns";
 
   const askQuestion = async (nextQuery) => {
     const finalQuery = String(nextQuery || query).trim();
@@ -58,7 +63,7 @@ export default function AICopilotPanel() {
               </div>
               <div>
                 <p className="font-display text-lg font-semibold text-ink">AI Co-pilot</p>
-                <p className="text-sm text-slate">Ask AI anything about growth, matching, or campaigns.</p>
+                <p className="text-sm text-slate">{quickContext}</p>
               </div>
             </div>
 
@@ -102,7 +107,7 @@ export default function AICopilotPanel() {
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">
                   AI Co-pilot
                 </p>
-                <p className="mt-2 text-sm text-slate">Thinking through the best answer for the current system context...</p>
+                <p className="mt-2 text-sm text-slate">Thinking through your best next move...</p>
               </div>
             ) : null}
           </div>
@@ -152,7 +157,7 @@ export default function AICopilotPanel() {
         className="inline-flex items-center gap-3 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white shadow-float transition hover:-translate-y-0.5 hover:bg-teal-800"
       >
         {isCopilotOpen ? <MessageSquare className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-        Ask AI anything
+        Ask AI
       </button>
     </div>
   );
