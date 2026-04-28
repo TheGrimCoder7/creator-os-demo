@@ -3,209 +3,116 @@ import {
   ArrowRight,
   BadgeIndianRupee,
   CheckCircle2,
-  Clock3,
   Flame,
-  Gem,
   Sparkles,
-  Target,
-  TrendingUp,
-  Trophy,
-  Users
+  Trophy
 } from "lucide-react";
 
 import SectionCard from "@/components/ui/SectionCard";
-import StatTile from "@/components/ui/StatTile";
 import { useAppState } from "@/components/system/AppStateProvider";
 
-const audiencePillClass = "rounded-full bg-mist px-3 py-2 text-xs font-semibold text-ink";
+const formatInr = (value) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0
+  }).format(Math.round(value));
+
+const parseAmount = (value) => {
+  const parsed = Number(String(value || "").replace(/[^\d.]/g, ""));
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const buildDashboardTasks = (growthTasks = []) => {
+  const postTask = growthTasks.find((task) => task.id === "post-reel");
+  const productTask = growthTasks.find((task) => task.id === "try-brand-angle");
+  const fallbackTasks = growthTasks.slice(0, 2);
+  const sourceTasks = [postTask, productTask].filter(Boolean).length ? [postTask, productTask] : fallbackTasks;
+
+  return sourceTasks.filter(Boolean).map((task, index) => ({
+    ...task,
+    label: index === 0 ? "Post reel" : "Try product content",
+    displayXp: index === 0 ? 10 : 20
+  }));
+};
+
+const buildOpportunityRange = (bestBrand, monetization) => {
+  if (bestBrand?.estimatedRange) {
+    return bestBrand.estimatedRange;
+  }
+
+  if (monetization?.monthlyRange) {
+    return monetization.monthlyRange;
+  }
+
+  const value = parseAmount(bestBrand?.estimatedValue);
+
+  if (!value) {
+    return "";
+  }
+
+  return `${formatInr(Math.round(value * 0.85))} - ${formatInr(Math.round(value * 2.2))}`;
+};
 
 export default function StrategyResults({ creatorSession, campaignSession }) {
   const { toggleCreatorTask } = useAppState();
-  const { profile, insights, contentPlan } = creatorSession;
+  const { insights } = creatorSession;
   const bestBrand = insights.brandMatches[0];
-  const leadTask = insights.growthTasks.find((task) => !task.done) || insights.growthTasks[0];
-  const topCampaignNote = campaignSession
-    ? `Current brand brief is already using your ${profile.niche.toLowerCase()} signals.`
-    : `Your ${profile.niche.toLowerCase()} signals will carry into brand matching next.`;
+  const dashboardTasks = buildDashboardTasks(insights.growthTasks);
+  const primaryTask = dashboardTasks.find((task) => task.id === "post-reel") || dashboardTasks[0];
+  const nextTask = dashboardTasks.find((task) => !task.done) || primaryTask;
+  const completedTasks = dashboardTasks.filter((task) => task.done).length;
+  const opportunityRange = buildOpportunityRange(bestBrand, insights.monetization);
+  const actionLine =
+    primaryTask && insights.contentStrategy?.bestTime && insights.contentStrategy?.expectedLift
+      ? `Post today at ${insights.contentStrategy.bestTime} -> ${insights.contentStrategy.expectedLift} engagement`
+      : insights.contentStrategy?.recommendation || "Post today for your next growth spike";
+  const progressCopy =
+    completedTasks === dashboardTasks.length
+      ? `Nice. Your ${insights.gamification.streakDays}-day streak is safe today.`
+      : `${dashboardTasks.length - completedTasks} task left to keep your streak alive.`;
+  const opportunityCtaLabel = campaignSession ? "Open deal" : "Accept deal";
 
   return (
-    <div className="grid gap-6">
-      <div className="grid gap-4 md:grid-cols-3">
-        <StatTile
-          label="Level"
-          value={insights.gamification.label}
-          hint={`${insights.gamification.xp} XP · ${insights.gamification.streakDays}-day streak`}
-        />
-        <StatTile
-          label="Brand Ready"
-          value={`${insights.gamification.brandReadyPercent}%`}
-          hint={insights.gamification.unlocks}
-        />
-        <StatTile
-          label="Earning Potential"
-          value={insights.monetization.estimatedEarningPotential}
-          hint={insights.monetization.improveToUnlock}
-        />
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[1.08fr_0.92fr]">
-        <SectionCard
-          title="What to do next"
-          eyebrow="AI growth coach"
-          action={
-            <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
-              <Sparkles className="mr-1 inline h-3.5 w-3.5" />
-              Personalized
-            </span>
-          }
-        >
-          <div className="rounded-[28px] bg-ink p-5 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-200">Post next</p>
-            <p className="mt-3 font-display text-2xl font-semibold">{contentPlan.whatToPostNext.title}</p>
-            <p className="mt-3 text-sm text-white/80">{insights.contentStrategy.nextPost}</p>
+    <div className="grid gap-5">
+      <section className="rounded-[32px] bg-ink p-6 text-white shadow-float sm:p-7">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-teal-200">AI action</p>
+            <h2 className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-4xl">
+              {actionLine}
+            </h2>
+            <p className="mt-3 max-w-xl text-sm text-white/75">
+              {insights.contentStrategy.why || insights.contentStrategy.nextPost}
+            </p>
           </div>
 
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <div className="rounded-3xl border border-teal-100 bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Why it works</p>
-              <div className="mt-3 grid gap-3">
-                <div className="rounded-2xl bg-mist px-4 py-3 text-sm text-ink">
-                  <Clock3 className="mr-2 inline h-4 w-4 text-teal-700" />
-                  Best time: {insights.contentStrategy.bestTime}
-                </div>
-                <div className="rounded-2xl bg-mist px-4 py-3 text-sm text-ink">
-                  <TrendingUp className="mr-2 inline h-4 w-4 text-teal-700" />
-                  Best style: {insights.contentStrategy.worksBest}
-                </div>
-                <div className="rounded-2xl bg-mist px-4 py-3 text-sm text-ink">
-                  <Users className="mr-2 inline h-4 w-4 text-teal-700" />
-                  Tone: {insights.contentStrategy.languageStyle}
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-3xl border border-teal-100 bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Wow moments</p>
-              <div className="mt-3 grid gap-3">
-                {insights.wowMoments.map((item) => (
-                  <div key={item} className="rounded-2xl bg-teal-50 px-4 py-3 text-sm font-semibold text-ink">
-                    {item}
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="inline-flex items-center gap-2 self-start rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white">
+            <Sparkles className="h-4 w-4 text-teal-200" />
+            {insights.contentStrategy.expectedLift || insights.contentStrategy.bestFormats?.[0]?.lift || "+20%"}
           </div>
-        </SectionCard>
+        </div>
 
-        <SectionCard
-          title="Audience snapshot"
-          eyebrow="Instagram intelligence"
-          action={
-            <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
-              <Target className="mr-1 inline h-3.5 w-3.5" />
-              {insights.audienceSummary.purchaseIntentScore}/100 intent
-            </span>
-          }
-        >
-          <div className="grid gap-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-3xl border border-teal-100 bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Age</p>
-                <p className="mt-3 text-lg font-semibold text-ink">{insights.audienceSummary.age}</p>
-              </div>
-              <div className="rounded-3xl border border-teal-100 bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Gender</p>
-                <p className="mt-3 text-lg font-semibold text-ink">{insights.audienceSummary.gender}</p>
-              </div>
-            </div>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => primaryTask && !primaryTask.done && toggleCreatorTask(primaryTask.id)}
+            disabled={!primaryTask || primaryTask.done}
+            className="inline-flex items-center justify-center rounded-full bg-white px-5 py-3 text-sm font-semibold text-ink transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {primaryTask?.done ? "Done today" : "Do this now"}
+          </button>
 
-            <div className="rounded-3xl border border-teal-100 bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Cities</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {insights.audienceSummary.topCities.map((city) => (
-                  <span key={city} className={audiencePillClass}>
-                    {city}
-                  </span>
-                ))}
-              </div>
-            </div>
+          <span className="inline-flex items-center rounded-full bg-white/10 px-4 py-3 text-sm font-semibold text-white">
+            {insights.contentStrategy.contentType || insights.contentPerformance.bestPerformingContentTypes[0]}
+          </span>
+        </div>
+      </section>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-3xl border border-teal-100 bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Active hours</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {insights.audienceSummary.activeHours.map((hour) => (
-                    <span key={hour} className={audiencePillClass}>
-                      {hour}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-3xl border border-teal-100 bg-white p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Buying power</p>
-                <p className="mt-3 text-lg font-semibold text-ink">{insights.audienceSummary.buyingPower}</p>
-                <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate">
-                  Best for {insights.monetization.bestBrandCategories[0]}
-                </p>
-              </div>
-            </div>
-          </div>
-        </SectionCard>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
-        <SectionCard
-          title="Brand matches"
-          eyebrow="Who should pay you"
-          action={
-            <Link
-              href="/brand-builder"
-              className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-teal-800"
-            >
-              Open brand side
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          }
-        >
+      <div className="grid gap-5 lg:grid-cols-[1.02fr_0.98fr]">
+        <SectionCard title="Today tasks" eyebrow="Small wins">
           <div className="grid gap-3">
-            {insights.brandMatches.map((match) => (
-              <article key={match.brand} className="rounded-3xl border border-teal-100 bg-white p-5">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-lg font-semibold text-ink">{match.brand}</p>
-                    <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-slate">{match.category}</p>
-                  </div>
-                  <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
-                    {match.matchPercent}% match
-                  </span>
-                </div>
-                <p className="mt-3 text-sm text-slate">{match.reason}</p>
-                <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-mist px-3 py-2 text-xs font-semibold text-ink">
-                  <BadgeIndianRupee className="h-3.5 w-3.5 text-teal-700" />
-                  {match.estimatedValue}
-                </div>
-              </article>
-            ))}
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Daily tasks" eyebrow="Earn more faster">
-          <div className="rounded-3xl bg-teal-50 p-5">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Lead task</p>
-                <p className="mt-2 text-lg font-semibold text-ink">{leadTask.label}</p>
-              </div>
-              <div className="rounded-2xl bg-white px-3 py-2 text-sm font-semibold text-teal-700">
-                +{leadTask.xp} XP
-              </div>
-            </div>
-            <p className="mt-3 text-sm text-slate">{leadTask.why}</p>
-          </div>
-
-            <div className="mt-5 grid gap-3">
-              {insights.growthTasks.map((task) => (
+            {dashboardTasks.map((task) => (
               <button
                 key={task.id}
                 type="button"
@@ -213,12 +120,12 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
                 className={`flex items-center justify-between rounded-3xl border p-4 text-left transition ${
                   task.done
                     ? "border-emerald-200 bg-emerald-50"
-                    : "border-teal-100 bg-white hover:border-teal-200 hover:bg-mist"
+                    : "border-teal-100 bg-white hover:-translate-y-0.5 hover:border-teal-200 hover:bg-mist"
                 }`}
               >
-                <div className="flex items-start gap-3">
+                <div className="flex items-center gap-3">
                   <div
-                    className={`mt-0.5 flex h-9 w-9 items-center justify-center rounded-2xl ${
+                    className={`flex h-10 w-10 items-center justify-center rounded-2xl ${
                       task.done ? "bg-emerald-100 text-emerald-700" : "bg-mist text-teal-700"
                     }`}
                   >
@@ -226,103 +133,123 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-ink">{task.label}</p>
-                    <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-slate">{task.why}</p>
+                    <p className="mt-1 text-xs font-medium text-slate">{task.done ? "Done" : "Tap to complete"}</p>
                   </div>
                 </div>
+
                 <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-teal-700">
-                  +{task.xp} XP
+                  +{task.displayXp} XP
                 </span>
               </button>
             ))}
           </div>
 
-          <div className="mt-5 rounded-3xl border border-teal-100 bg-white p-5">
-            <div className="flex items-center gap-3">
-              <Flame className="h-5 w-5 text-teal-700" />
-              <p className="font-display text-xl font-semibold text-ink">
-                {insights.gamification.progressToNext}% to {insights.gamification.nextLevelLabel}
+          <button
+            type="button"
+            onClick={() => nextTask && !nextTask.done && toggleCreatorTask(nextTask.id)}
+            disabled={!nextTask || nextTask.done}
+            className="mt-4 inline-flex items-center justify-center rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {nextTask?.done ? "All tasks done" : "Complete next task"}
+          </button>
+        </SectionCard>
+
+        <SectionCard title={`Level ${insights.gamification.level}: ${insights.gamification.label}`} eyebrow="Progress">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-3xl bg-mist p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">XP</p>
+              <p className="mt-2 text-lg font-semibold text-ink">{insights.gamification.xp}</p>
+            </div>
+            <div className="rounded-3xl bg-mist p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Streak</p>
+              <p className="mt-2 flex items-center gap-2 text-lg font-semibold text-ink">
+                <Flame className="h-4 w-4 text-teal-700" />
+                {insights.gamification.streakDays} days
               </p>
             </div>
-            <div className="mt-4 h-2 rounded-full bg-mist">
+            <div className="rounded-3xl bg-mist p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Today</p>
+              <p className="mt-2 text-lg font-semibold text-ink">
+                {completedTasks}/{dashboardTasks.length} done
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 rounded-[28px] border border-teal-100 bg-white p-5">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm font-semibold text-ink">Progress to {insights.gamification.nextLevelLabel}</p>
+              <p className="text-sm font-semibold text-teal-700">{insights.gamification.progressToNext}%</p>
+            </div>
+            <div className="mt-3 h-2 rounded-full bg-mist">
               <div
                 className="h-2 rounded-full bg-gradient-to-r from-teal-600 to-teal-300"
                 style={{ width: `${insights.gamification.progressToNext}%` }}
               />
             </div>
+            <p className="mt-3 text-sm text-slate">{progressCopy}</p>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => nextTask && !nextTask.done && toggleCreatorTask(nextTask.id)}
+              disabled={!nextTask || nextTask.done}
+              className="inline-flex items-center justify-center rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              Keep streak
+            </button>
+
+            <span className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-700">
+              <Trophy className="h-4 w-4" />
+              {insights.gamification.unlocks}
+            </span>
           </div>
         </SectionCard>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.02fr_0.98fr]">
-        <SectionCard title="This week" eyebrow="Simple plan">
-          <div className="grid gap-3">
-            {contentPlan.weeklyPlan.map((item) => (
-              <article
-                key={`${item.day}-${item.title}`}
-                className="grid gap-3 rounded-3xl border border-teal-100 bg-white p-4 sm:grid-cols-[80px_1fr]"
+      {bestBrand ? (
+        <SectionCard
+          title="Opportunities"
+          eyebrow="Best deal today"
+          action={
+            <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
+              {bestBrand.matchPercent}% match
+            </span>
+          }
+        >
+          <div className="rounded-[28px] border border-teal-100 bg-white p-5 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h3 className="font-display text-2xl font-semibold text-ink">{bestBrand.brand}</h3>
+                <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-mist px-3 py-2 text-sm font-semibold text-ink">
+                  <BadgeIndianRupee className="h-4 w-4 text-teal-700" />
+                  {opportunityRange}
+                </p>
+              </div>
+
+              <span className="inline-flex items-center rounded-full bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-700">
+                {bestBrand.matchPercent}% fit
+              </span>
+            </div>
+
+            <p className="mt-4 max-w-2xl text-sm text-slate">{bestBrand.reason}</p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link
+                href="/brand-builder"
+                className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-teal-800"
               >
-                <div className="rounded-full bg-mist px-3 py-1 text-center text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">
-                  {item.day}
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-ink">{item.title}</p>
-                  <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-slate">
-                    {item.channel} at {item.time}
-                  </p>
-                  <p className="mt-2 text-sm text-slate">{item.why}</p>
-                </div>
-              </article>
-            ))}
+                {opportunityCtaLabel}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+
+              <span className="inline-flex items-center rounded-full bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-700">
+                AI will carry this match forward
+              </span>
+            </div>
           </div>
         </SectionCard>
-
-        <SectionCard title="Content ideas" eyebrow="Easy wins">
-          <div className="grid gap-4">
-            {contentPlan.contentIdeas.map((idea) => (
-              <article key={idea.title} className="rounded-3xl border border-teal-100 bg-white p-5">
-                <div className="flex items-center justify-between gap-4">
-                  <h3 className="font-display text-xl font-semibold text-ink">{idea.title}</h3>
-                  <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
-                    {idea.metric}
-                  </span>
-                </div>
-                <p className="mt-3 text-sm leading-6 text-slate">{idea.summary}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <span className={audiencePillClass}>{idea.angle}</span>
-                  <span className={audiencePillClass}>{idea.impact}</span>
-                </div>
-              </article>
-            ))}
-          </div>
-        </SectionCard>
-      </div>
-
-      <SectionCard title="System connection" eyebrow="Shared AI memory">
-        <div className="grid gap-4 md:grid-cols-3">
-          <div className="rounded-3xl border border-teal-100 bg-white p-5">
-            <Users className="h-5 w-5 text-teal-700" />
-            <p className="mt-3 text-sm font-semibold text-ink">Audience</p>
-            <p className="mt-2 text-sm text-slate">{insights.audienceSummary.age}</p>
-          </div>
-          <div className="rounded-3xl border border-teal-100 bg-white p-5">
-            <Gem className="h-5 w-5 text-teal-700" />
-            <p className="mt-3 text-sm font-semibold text-ink">Next unlock</p>
-            <p className="mt-2 text-sm text-slate">{topCampaignNote}</p>
-          </div>
-          <div className="rounded-3xl border border-teal-100 bg-white p-5">
-            <Trophy className="h-5 w-5 text-teal-700" />
-            <p className="mt-3 text-sm font-semibold text-ink">Unlock</p>
-            <p className="mt-2 text-sm text-slate">{insights.gamification.unlocks}</p>
-          </div>
-        </div>
-        {bestBrand ? (
-          <div className="mt-5 rounded-3xl bg-ink p-5 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-200">Best current fit</p>
-            <p className="mt-3 text-lg font-semibold">{bestBrand.brand}</p>
-            <p className="mt-2 text-sm text-white/80">{bestBrand.reason}</p>
-          </div>
-        ) : null}
-      </SectionCard>
+      ) : null}
     </div>
   );
 }

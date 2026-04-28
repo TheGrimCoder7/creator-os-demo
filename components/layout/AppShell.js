@@ -13,7 +13,7 @@ const flowSteps = [
 ];
 
 const routePromptMap = {
-  "/creator": "Upload insights. Get your next post.",
+  "/creator": "Post today. Keep your streak.",
   "/brand-builder": "Set the brief. Review the match.",
   "/workspace": "Check tasks. Check results."
 };

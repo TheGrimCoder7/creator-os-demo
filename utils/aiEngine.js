@@ -4,21 +4,13 @@ import {
   creatorStrategyTemplates,
   gamificationLevels
 } from "@/data/mockData";
+import { parseInstagramData } from "@/utils/dataParser";
 
 const DELAY_MS = 420;
 
 const NICHE_SIGNALS = {
   Beauty: {
     audience: "Gen Z shoppers",
-    age: "18-24",
-    ageShare: 42,
-    gender: "81% women",
-    buyingPower: "High",
-    interests: ["product reviews", "skincare", "budget beauty"],
-    activeHours: ["9 PM", "10 PM", "11 AM"],
-    topCities: ["Delhi", "Bhopal"],
-    contentTypes: ["Reels", "Stories", "Before/after"],
-    bestPerformer: "Proof-led product reviews",
     languageStyle: {
       English: "Simple English",
       Hinglish: "Warm Hinglish",
@@ -32,20 +24,10 @@ const NICHE_SIGNALS = {
       { name: "mCaffeine", reason: "routine-based beauty content fit" },
       { name: "Plum", reason: "high trust product review format" }
     ],
-    contentStyle: "proof-first",
-    bestTime: "10 PM"
+    contentStyle: "proof-first"
   },
   Fitness: {
     audience: "Wellness-focused women",
-    age: "21-30",
-    ageShare: 39,
-    gender: "68% women",
-    buyingPower: "Medium-High",
-    interests: ["fat loss", "protein", "home workouts"],
-    activeHours: ["7 AM", "8 PM", "10 PM"],
-    topCities: ["Pune", "Indore"],
-    contentTypes: ["Reels", "Stories", "Short challenges"],
-    bestPerformer: "Fast transformation challenges",
     languageStyle: {
       English: "Direct coach tone",
       Hinglish: "Coach-like Hinglish",
@@ -59,20 +41,10 @@ const NICHE_SIGNALS = {
       { name: "Decathlon", reason: "gear-friendly practical content" },
       { name: "HealthKart", reason: "budget review behavior" }
     ],
-    contentStyle: "challenge-led",
-    bestTime: "10 PM"
+    contentStyle: "challenge-led"
   },
   Tech: {
     audience: "Founders and freelancers",
-    age: "24-34",
-    ageShare: 37,
-    gender: "61% men",
-    buyingPower: "High",
-    interests: ["AI tools", "productivity", "automation"],
-    activeHours: ["9 AM", "1 PM", "8 PM"],
-    topCities: ["Bengaluru", "Ahmedabad"],
-    contentTypes: ["LinkedIn posts", "Reels", "YouTube Shorts"],
-    bestPerformer: "Outcome-led tool demos",
     languageStyle: {
       English: "Sharp and clear",
       Hinglish: "Founder-friendly Hinglish",
@@ -86,20 +58,10 @@ const NICHE_SIGNALS = {
       { name: "Logitech", reason: "desk setup and productivity fit" },
       { name: "Canva", reason: "creator tool adoption intent" }
     ],
-    contentStyle: "utility-led",
-    bestTime: "1 PM"
+    contentStyle: "utility-led"
   },
   Food: {
     audience: "Young families",
-    age: "25-34",
-    ageShare: 35,
-    gender: "73% women",
-    buyingPower: "Medium",
-    interests: ["quick meals", "family recipes", "kitchen tools"],
-    activeHours: ["1 PM", "6 PM", "9 PM"],
-    topCities: ["Lucknow", "Jaipur"],
-    contentTypes: ["Reels", "Stories", "Recipe carousels"],
-    bestPerformer: "Fast recipe tutorials",
     languageStyle: {
       English: "Warm and useful",
       Hinglish: "Home-style Hinglish",
@@ -113,20 +75,10 @@ const NICHE_SIGNALS = {
       { name: "Aashirvaad", reason: "family meal relevance" },
       { name: "Zomato", reason: "food habit audience overlap" }
     ],
-    contentStyle: "helpful",
-    bestTime: "6 PM"
+    contentStyle: "helpful"
   },
   Lifestyle: {
     audience: "Wellness-focused women",
-    age: "22-32",
-    ageShare: 41,
-    gender: "77% women",
-    buyingPower: "Medium-High",
-    interests: ["self-care", "home", "daily rituals"],
-    activeHours: ["8 AM", "8 PM", "10 PM"],
-    topCities: ["Jaipur", "Ahmedabad"],
-    contentTypes: ["Reels", "Stories", "Carousel"],
-    bestPerformer: "Routine-led product storytelling",
     languageStyle: {
       English: "Calm and premium",
       Hinglish: "Soft Hinglish",
@@ -140,8 +92,7 @@ const NICHE_SIGNALS = {
       { name: "IKEA", reason: "room and setup audience fit" },
       { name: "Mamaearth", reason: "self-care purchase behavior" }
     ],
-    contentStyle: "routine-led",
-    bestTime: "8 PM"
+    contentStyle: "routine-led"
   }
 };
 
@@ -155,9 +106,10 @@ const CITY_CLUSTER = {
 };
 
 const SOURCE_BONUS = {
-  upload: 0,
+  manual: 1,
   sample: 4,
-  demo: 7
+  upload: 6,
+  demo: 8
 };
 
 const GOAL_HINTS = {
@@ -174,13 +126,18 @@ const CAMPAIGN_HINTS = {
   "UGC library": "repeatable creator content assets"
 };
 
-const wait = (ms = DELAY_MS) => new Promise((resolve) => setTimeout(resolve, ms));
-
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+const wait = (ms = DELAY_MS) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const toNumber = (value) => {
   const parsed = Number(String(value || "").replace(/[^\d.]/g, ""));
   return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const toPercentNumber = (value, fallback = 0) => {
+  const parsed = Number(String(value || "").replace(/[^\d.]/g, ""));
+  return Number.isFinite(parsed) ? parsed : fallback;
 };
 
 const formatNumber = (value) => new Intl.NumberFormat("en-IN").format(Math.round(value));
@@ -213,9 +170,42 @@ const formatInr = (value) =>
     maximumFractionDigits: 0
   }).format(Math.round(value));
 
-const getNicheSignal = (niche) => NICHE_SIGNALS[niche] || NICHE_SIGNALS.Lifestyle;
+const unique = (items) => [...new Set(items.filter(Boolean))];
 
-const getTemplate = (niche) => creatorStrategyTemplates[niche] || creatorStrategyTemplates.Lifestyle;
+const normalizeNiche = (value) => {
+  if (value === "SaaS") {
+    return "Tech";
+  }
+
+  return NICHE_SIGNALS[value] ? value : "Lifestyle";
+};
+
+const getAnalyticsSource = (source) => {
+  if (source === "upload" || source === "manual" || source === "sample" || source === "demo") {
+    return source;
+  }
+
+  return "manual";
+};
+
+const getTierLabel = (city) => {
+  if (["Indore", "Jaipur", "Lucknow", "Bhopal"].includes(city)) {
+    return "Tier 2";
+  }
+
+  if (["Ahmedabad", "Pune"].includes(city)) {
+    return "Tier 1.5";
+  }
+
+  return "Metro";
+};
+
+const getNicheSignal = (niche) => NICHE_SIGNALS[normalizeNiche(niche)] || NICHE_SIGNALS.Lifestyle;
+
+const getTemplate = (niche) =>
+  creatorStrategyTemplates[normalizeNiche(niche)] || creatorStrategyTemplates.Lifestyle;
+
+const getLanguageStyle = (signal, language) => signal.languageStyle[language] || signal.languageStyle.English;
 
 const getReachBand = (followers) => {
   if (followers >= 250000) {
@@ -233,27 +223,21 @@ const getReachBand = (followers) => {
   return "Emerging creator";
 };
 
-const getTierLabel = (city) => {
-  if (["Indore", "Jaipur", "Lucknow", "Bhopal"].includes(city)) {
-    return "Tier 2";
+const getDesiredOutcome = (goal) => {
+  if (goal === "Awareness") {
+    return "Content reach";
   }
 
-  if (["Ahmedabad", "Pune"].includes(city)) {
-    return "Tier 1.5";
+  if (goal === "UGC library") {
+    return "UGC assets";
   }
 
-  return "Metro";
+  if (goal === "Product launch") {
+    return "Sales";
+  }
+
+  return "Sales";
 };
-
-const getAnalyticsSource = (source) => {
-  if (source === "upload" || source === "sample" || source === "demo") {
-    return source;
-  }
-
-  return "sample";
-};
-
-const getLanguageStyle = (signal, language) => signal.languageStyle[language] || signal.languageStyle.English;
 
 const getGamificationSnapshot = (xp, brandReadyPercent, streakDays = 3) => {
   const sortedLevels = [...gamificationLevels].sort((a, b) => a.minXp - b.minXp);
@@ -286,104 +270,178 @@ const getGamificationSnapshot = (xp, brandReadyPercent, streakDays = 3) => {
   };
 };
 
-export { getGamificationSnapshot };
-
-const buildAudienceSummary = (profile, signal) => {
-  const source = getAnalyticsSource(profile.analyticsSource);
-  const followers = toNumber(profile.followers);
-  const topCities = [profile.city, ...(CITY_CLUSTER[profile.city] || signal.topCities)].filter(Boolean);
-  const ageShare = clamp(signal.ageShare + SOURCE_BONUS[source], 28, 52);
-  const purchaseIntentScore = clamp(
-    66 +
-      Math.round(followers / 12000) +
-      SOURCE_BONUS[source] +
-      (profile.goal === "Get brand deals" ? 6 : 0),
-    58,
-    96
-  );
-  const audienceQuality = clamp(
-    68 + Math.round(followers / 18000) + SOURCE_BONUS[source] + (profile.city ? 4 : 0),
-    61,
-    95
-  );
+const normalizeProfile = (rawProfile = {}) => {
+  const niche = normalizeNiche(rawProfile.niche);
+  const city = rawProfile.city || rawProfile.location || "Indore";
+  const followers = Math.max(1200, toNumber(rawProfile.followers) || 18000);
+  const engagement = toPercentNumber(rawProfile.engagement, clamp(5.4 + followers / 70000, 4.8, 8.8));
 
   return {
-    age: `${signal.age} (${ageShare}%)`,
-    ageGroup: signal.age,
-    ageShare,
-    gender: signal.gender,
-    topCities: topCities.slice(0, 3),
-    activeHours: signal.activeHours,
-    buyingPower: signal.buyingPower,
-    purchaseIntentScore,
-    audienceQuality,
-    interests: signal.interests,
-    engagementPattern: `${signal.bestPerformer} wins most saves and shares.`,
-    primaryAudience: `${signal.audience} from ${getTierLabel(profile.city)} cities respond best to ${profile.niche.toLowerCase()} content.`,
-    wowMoment:
-      audienceQuality >= 90
-        ? "Top 5% audience quality detected"
-        : purchaseIntentScore >= 88
-          ? "High earning potential unlocked"
-          : "Strong monetization signals found"
+    ...rawProfile,
+    niche,
+    city,
+    location: rawProfile.location || city,
+    followers: String(followers),
+    engagement: engagement.toFixed(1),
+    language: rawProfile.language || "English + Hindi",
+    goal: rawProfile.goal || "Get brand deals",
+    analyticsSource: getAnalyticsSource(rawProfile.analyticsSource),
+    uploadName: rawProfile.uploadName || ""
   };
 };
 
-const buildBrandMatches = (profile, audienceSummary) => {
-  const signal = getNicheSignal(profile.niche);
-  const followers = toNumber(profile.followers);
-  const baseValue = Math.max(12000, followers * 0.16);
+const buildAudienceSummary = (profile, parsedAnalytics) => ({
+  age: `${parsedAnalytics.audience.ageGroup} (${parsedAnalytics.audience.ageShare}%)`,
+  ageGroup: parsedAnalytics.audience.ageGroup,
+  ageShare: parsedAnalytics.audience.ageShare,
+  gender: parsedAnalytics.audience.genderLabel,
+  topCities: parsedAnalytics.audience.topCities,
+  activeHours: parsedAnalytics.audience.activeHours,
+  buyingPower: parsedAnalytics.audience.buyingPower,
+  purchaseIntentScore: parsedAnalytics.audience.purchaseIntentScore,
+  audienceQuality: parsedAnalytics.audience.audienceQualityScore,
+  interests: parsedAnalytics.audience.interests,
+  engagementPattern: parsedAnalytics.audience.engagementPattern,
+  primaryAudience: `${parsedAnalytics.audience.primaryAudience} respond best to ${profile.niche.toLowerCase()} content.`,
+  wowMoment: parsedAnalytics.audience.wowMoment,
+  confidenceScore: parsedAnalytics.confidenceScore,
+  dataPointsAnalyzed: parsedAnalytics.dataPointsAnalyzed
+});
+
+const buildStrategyOutput = (profile, signal, parsedAnalytics) => {
+  const source = getAnalyticsSource(profile.analyticsSource);
+  const expectedLift = clamp(
+    Math.round(parsedAnalytics.behavior.hookRetention / 2) -
+      3 +
+      Math.round(parsedAnalytics.behavior.engagementRate / 1.6) +
+      SOURCE_BONUS[source],
+    18,
+    31
+  );
+
+  return {
+    recommendation: `Post at ${parsedAnalytics.audience.activeTime} for +${expectedLift}% engagement`,
+    nextPost: `Post at ${parsedAnalytics.audience.activeTime}. Your audience is most active then, which can improve engagement by ~${expectedLift}%.`,
+    whatToPost: `${parsedAnalytics.summary.bestPerformer} using ${parsedAnalytics.audience.contentType.toLowerCase()}`,
+    whenToPost: parsedAnalytics.audience.activeTime,
+    expectedLift: `+${expectedLift}%`,
+    why: `Your audience is strongest at ${parsedAnalytics.audience.activeTime}, and ${parsedAnalytics.audience.contentType.toLowerCase()} already holds ${parsedAnalytics.behavior.hookRetention}% hook retention.`,
+    bestFormats: parsedAnalytics.audience.contentMix.map((label, index) => ({
+      label,
+      lift: `+${Math.max(expectedLift - index * 4, 9)}%`,
+      reason:
+        index === 0
+          ? parsedAnalytics.summary.audienceHeadline
+          : index === 1
+            ? "Good for repeat engagement and saves."
+            : "Helps brands see proof and trust."
+    })),
+    bestTime: parsedAnalytics.audience.activeTime,
+    languageStyle: getLanguageStyle(signal, profile.language),
+    worksBest: parsedAnalytics.summary.bestPerformer,
+    bestStyle: signal.contentStyle.replace("-", " "),
+    contentType: parsedAnalytics.audience.contentType
+  };
+};
+
+const buildMonetizationOutput = (profile, signal, parsedAnalytics, followers) => {
+  const readinessScore = clamp(
+    parsedAnalytics.audience.purchaseIntentScore +
+      Math.round(followers / 18000) +
+      (profile.goal === "Get brand deals" ? 4 : 0),
+    62,
+    97
+  );
+  const estimatedBase = Math.max(
+    18000,
+    Math.round(followers * 0.2 + parsedAnalytics.behavior.engagementRate * 950)
+  );
+  const lowerBand = Math.round(estimatedBase * 0.75);
+  const upperBand = Math.round(estimatedBase * 1.35);
+
+  return {
+    bestBrandCategories: signal.categories,
+    estimatedEarningPotential: formatInr(estimatedBase),
+    monthlyRange: `${formatInr(lowerBand)} - ${formatInr(upperBand)}`,
+    brandDealReadiness: `${readinessScore}%`,
+    brandReadinessScore: readinessScore,
+    improveToUnlock:
+      readinessScore >= 88
+        ? "Keep posting proof-led content."
+        : readinessScore >= 78
+          ? "Add more product proof and clearer CTAs."
+          : "Build consistency with 3 focused posts this week.",
+    reasoning: `${parsedAnalytics.audience.purchaseIntentScore}/100 purchase intent and ${parsedAnalytics.behavior.engagementRate.toFixed(1)}% engagement support this estimate.`
+  };
+};
+
+const buildBrandMatchesOutput = (profile, signal, parsedAnalytics, followers) => {
+  const baseValue = Math.max(
+    12000,
+    Math.round(followers * 0.16 + parsedAnalytics.audience.purchaseIntentScore * 140)
+  );
 
   return signal.brands.slice(0, 4).map((brand, index) => {
-    const matchPercent = clamp(
-      audienceSummary.purchaseIntentScore + 6 - index * 3 + Math.round(followers / 50000),
+    const estimatedValueNumber = baseValue + index * 4500;
+    const score = clamp(
+      parsedAnalytics.audience.purchaseIntentScore +
+        Math.round(parsedAnalytics.behavior.engagementRate) +
+        5 -
+        index * 3 +
+        (profile.goal === "Get brand deals" ? 2 : 0),
       78,
       96
     );
 
-    return {
-      brand: brand.name,
-      category: signal.categories[Math.min(index, signal.categories.length - 1)],
-      matchPercent,
-      reason: `${matchPercent}% fit · ${brand.reason}`,
-      estimatedValue: formatInr(baseValue + index * 4500),
-      fit: `${matchPercent}% fit`
-    };
-  });
+      return {
+        brand: brand.name,
+        category: signal.categories[Math.min(index, signal.categories.length - 1)],
+        score,
+        matchPercent: score,
+        fit: `${score}% match`,
+        estimatedValue: formatInr(estimatedValueNumber),
+        estimatedRange: `${formatInr(Math.round(estimatedValueNumber * 0.85))} - ${formatInr(Math.round(estimatedValueNumber * 2.2))}`,
+        reason: `${score}% fit because your ${profile.niche.toLowerCase()} audience shows ${parsedAnalytics.audience.interests[0]} intent. ${brand.reason}.`
+      };
+    });
 };
 
-const buildGrowthTasks = (profile, signal) => [
+const buildGrowthTasks = (profile, signal, strategy) => [
+  {
+    id: "post-reel",
+    label: "Post reel",
+    why: `Post at ${strategy.bestTime} for ${strategy.expectedLift} engagement`,
+    xp: 10,
+    rewardXp: 10,
+    done: false
+  },
+  {
+    id: "try-brand-angle",
+    label: "Try product content",
+    why: `Best chance to lift ${GOAL_HINTS[profile.goal] || "growth"}`,
+    xp: 20,
+    rewardXp: 20,
+    done: false
+  },
   {
     id: "upload-analytics",
     label: "Upload fresh insights this week",
     why: "Keeps your AI plan accurate",
-    xp: 40,
-    done: false
-  },
-  {
-    id: "post-reel",
-    label: `Post 1 ${signal.contentTypes[0].toLowerCase()} today`,
-    why: `Best chance to lift ${GOAL_HINTS[profile.goal] || "growth"}`,
-    xp: 30,
+    xp: 15,
+    rewardXp: 15,
     done: false
   },
   {
     id: "reply-comments",
     label: "Reply to 15 comments",
     why: "Signals stronger community trust",
-    xp: 20,
-    done: false
-  },
-  {
-    id: "try-brand-angle",
-    label: `Test 1 ${signal.categories[0].toLowerCase()} content angle`,
-    why: "Unlocks better brand match quality",
-    xp: 35,
+    xp: 15,
+    rewardXp: 15,
     done: false
   }
 ];
 
-const buildWeeklyPlan = (profile, signal) => {
+const buildWeeklyPlan = (profile, signal, parsedAnalytics) => {
   const template = getTemplate(profile.niche);
 
   return template.weeklyPlan.map((item, index) => ({
@@ -399,21 +457,64 @@ const buildWeeklyPlan = (profile, signal) => {
         ? `Built for ${signal.audience.toLowerCase()} and fast attention.`
         : index === 1
           ? `Strong fit for ${signal.categories[0].toLowerCase()} monetization.`
-          : `Good for trust and repeat engagement.`,
-    time: signal.activeHours[index % signal.activeHours.length]
+          : "Good for trust and repeat engagement.",
+    time: parsedAnalytics.audience.activeHours[index % parsedAnalytics.audience.activeHours.length]
   }));
 };
 
-const buildContentIdeas = (profile) => {
+const buildContentIdeas = (profile, parsedAnalytics) => {
   const template = getTemplate(profile.niche);
+  const topLift = clamp(
+    Math.round(parsedAnalytics.behavior.engagementRate * 2.5) + 4,
+    14,
+    28
+  );
 
   return template.contentIdeas.map((idea, index) => ({
     ...idea,
     angle:
       index === 0 ? "Easy hook" : index === 1 ? "Trust builder" : "Brand-ready story",
     metric:
-      index === 0 ? "Expected reach lift: +18%" : index === 1 ? "Expected saves lift: +22%" : "Expected CTR lift: +14%"
+      index === 0
+        ? `Expected reach lift: +${topLift}%`
+        : index === 1
+          ? `Expected saves lift: +${Math.max(topLift - 3, 12)}%`
+          : `Expected CTR lift: +${Math.max(topLift - 6, 10)}%`
   }));
+};
+
+const buildCreatorContext = (rawProfile) => {
+  const profile = normalizeProfile(rawProfile);
+  const signal = getNicheSignal(profile.niche);
+  const parsedAnalytics = parseInstagramData(profile);
+  const followers = parsedAnalytics.followers;
+  const audienceSummary = buildAudienceSummary(profile, parsedAnalytics);
+  const contentStrategy = buildStrategyOutput(profile, signal, parsedAnalytics);
+  const monetization = buildMonetizationOutput(profile, signal, parsedAnalytics, followers);
+  const brandMatches = buildBrandMatchesOutput(profile, signal, parsedAnalytics, followers);
+  const gamification = getGamificationSnapshot(
+    145 + Math.round(followers / 900) + SOURCE_BONUS[getAnalyticsSource(profile.analyticsSource)] * 10,
+    monetization.brandReadinessScore,
+    4 + SOURCE_BONUS[getAnalyticsSource(profile.analyticsSource)]
+  );
+  const growthTasks = buildGrowthTasks(profile, signal, contentStrategy);
+  const weeklyPlan = buildWeeklyPlan(profile, signal, parsedAnalytics);
+  const contentIdeas = buildContentIdeas(profile, parsedAnalytics);
+
+  return {
+    profile,
+    signal,
+    parsedAnalytics,
+    followers,
+    audienceSummary,
+    contentStrategy,
+    monetization,
+    brandMatches,
+    gamification,
+    growthTasks,
+    weeklyPlan,
+    contentIdeas
+  };
 };
 
 const createSavedCreatorCandidate = (creatorSession) => {
@@ -427,7 +528,7 @@ const createSavedCreatorCandidate = (creatorSession) => {
     id: "saved-creator",
     name: profile.name || "Your Creator Profile",
     handle: "@you",
-    niche: profile.niche,
+    niche: normalizeNiche(profile.niche),
     city: profile.city,
     language: profile.language,
     followers: formatFollowerLabel(toNumber(profile.followers)),
@@ -446,21 +547,36 @@ const createSavedCreatorCandidate = (creatorSession) => {
   };
 };
 
+const normalizeCampaignInput = (campaign = {}, options = {}) => {
+  const rawCategory = campaign.category || options.creatorSession?.profile?.niche || "Lifestyle";
+
+  return {
+    ...campaign,
+    goal: campaign.goal || brandCampaignOptions.goals[0],
+    budget: String(Math.max(10000, toNumber(campaign.budget) || 20000)),
+    rawCategory,
+    category: normalizeNiche(rawCategory),
+    targetAudience: campaign.targetAudience || brandCampaignOptions.audiences[0],
+    geography: campaign.geography || brandCampaignOptions.geographies[1],
+    desiredOutcome: campaign.desiredOutcome || getDesiredOutcome(campaign.goal || brandCampaignOptions.goals[0])
+  };
+};
+
 const creatorMatchesCampaign = (creator, campaign) => {
   const geography = campaign.geography || "India - Tier 2";
-  const nicheMatch = creator.niche === campaign.category ? 28 : creator.niche === campaign.niche ? 24 : 8;
+  const nicheMatch = creator.niche === campaign.category ? 28 : 10;
   const audienceMatch =
     creator.preferredAudience === campaign.targetAudience || creator.audience.includes(campaign.targetAudience)
       ? 24
-      : 10;
+      : 11;
   const geoMatch =
     geography.includes("Tier 2") && ["Indore", "Jaipur", "Lucknow", "Bhopal"].includes(creator.city)
       ? 16
       : geography.includes("India")
         ? 12
         : 7;
-  const engagementScore = clamp(Math.round(creator.engagementRate * 2.2), 8, 18);
-  const conversionScore = Math.round(creator.conversionScore / 8);
+  const engagementScore = clamp(Math.round(Number(creator.engagementRate || 0) * 2.1), 8, 18);
+  const conversionScore = Math.round(Number(creator.conversionScore || 72) / 8);
   const styleScore =
     campaign.goal === "Conversions"
       ? creator.contentStyle === "proof-first" || creator.contentStyle === "utility-led"
@@ -490,7 +606,7 @@ const createMatchReasons = (creator, campaign, score) => {
     reasons.push("Tier 2 relevance");
   }
 
-  if (creator.conversionScore >= 80) {
+  if (Number(creator.conversionScore || 0) >= 80) {
     reasons.push("Strong conversion score");
   }
 
@@ -502,8 +618,12 @@ const createMatchReasons = (creator, campaign, score) => {
 };
 
 const normalizeMatchOutput = (creator, campaign, score) => {
-  const reachBase = Number(creator.rawFollowers || 0) || Number(creator.avgViews || 0) || toNumber(creator.followers) * 1000;
+  const reachBase =
+    Number(creator.rawFollowers || 0) ||
+    Number(creator.avgViews || 0) ||
+    toNumber(creator.followers) * 1000;
   const estimatedCost = formatInr(Math.max(12000, Math.round(reachBase * 0.11)));
+  const matchReasons = createMatchReasons(creator, campaign, score);
 
   return {
     ...creator,
@@ -512,103 +632,122 @@ const normalizeMatchOutput = (creator, campaign, score) => {
     matchPercent: score,
     estimatedCost,
     predictedLift: `Expected CTR lift: +${clamp(Math.round(score / 5), 10, 24)}%`,
-    why: `${creator.name} fits because ${createMatchReasons(creator, campaign, score).join(", ").toLowerCase()}.`,
-    matchReasons: createMatchReasons(creator, campaign, score)
+    why: `${creator.name} fits because ${matchReasons.join(", ").toLowerCase()}.`,
+    matchReasons
   };
 };
 
-export async function generateCreatorInsights(profile) {
-  const signal = getNicheSignal(profile.niche);
-  const followers = toNumber(profile.followers);
-  const audienceSummary = buildAudienceSummary(profile, signal);
-  const brandMatches = buildBrandMatches(profile, audienceSummary);
-  const brandReadinessScore = clamp(
-    audienceSummary.purchaseIntentScore + Math.round(followers / 18000),
-    62,
-    97
-  );
-  const gamification = getGamificationSnapshot(
-    145 + Math.round(followers / 900) + SOURCE_BONUS[getAnalyticsSource(profile.analyticsSource)] * 10,
-    brandReadinessScore,
-    4 + SOURCE_BONUS[getAnalyticsSource(profile.analyticsSource)]
-  );
+export { parseInstagramData, getGamificationSnapshot };
 
-  const insights = {
-    tone: signal.languageStyle.English,
-    reachBand: getReachBand(followers),
-    wowMoments: [
-      `Analyzing ${formatNumber(12482 + followers / 4)} audience data points...`,
-      audienceSummary.wowMoment,
-      `${brandMatches[0].matchPercent}% brand fit found`
-    ],
-    audienceSummary,
-    audienceInsights: {
-      ageGroup: audienceSummary.ageGroup,
-      primaryAudience: audienceSummary.primaryAudience,
-      interests: audienceSummary.interests,
-      purchaseIntentScore: audienceSummary.purchaseIntentScore
-    },
-    contentPerformance: {
-      avgEngagementRate: `${(clamp(5.2 + followers / 60000, 5.4, 8.9)).toFixed(1)}%`,
-      avgEngagementRateValue: clamp(5.2 + followers / 60000, 5.4, 8.9),
-      bestPerformingContentTypes: signal.contentTypes,
-      optimalPostingTimes: signal.activeHours,
-      bestPerformer: signal.bestPerformer
-    },
-    contentStrategy: {
-      nextPost: `Post at ${signal.bestTime}. Your audience is most active then, which can improve engagement by ~${clamp(18 + SOURCE_BONUS[getAnalyticsSource(profile.analyticsSource)] * 2, 18, 31)}%.`,
-      bestFormats: signal.contentTypes.map((item, index) => ({
-        label: item,
-        lift: `+${18 - index * 4}%`
-      })),
-      bestTime: signal.bestTime,
-      languageStyle: getLanguageStyle(signal, profile.language),
-      worksBest: signal.bestPerformer,
-      bestStyle: signal.contentStyle.replace("-", " ")
-    },
-    monetization: {
-      bestBrandCategories: signal.categories,
-      estimatedEarningPotential: formatInr(Math.max(18000, followers * 0.22)),
-      brandDealReadiness: `${brandReadinessScore}%`,
-      brandReadinessScore,
-      improveToUnlock:
-        brandReadinessScore >= 85
-          ? "Keep posting proof-led content."
-          : "Add more proof and clearer CTAs."
-    },
-    brandMatches,
-    growthTasks: buildGrowthTasks(profile, signal),
-    gamification,
-    matchSignals: {
-      bestAudience: signal.audience,
-      bestBrandCategories: signal.categories,
-      geographyBias: profile.city,
-      contentStyle: signal.contentStyle,
-      purchaseIntentScore: audienceSummary.purchaseIntentScore
-    }
-  };
-
-  await wait();
-  return insights;
-}
-
-export async function generateContentPlan(profile) {
-  const signal = getNicheSignal(profile.niche);
-  const weeklyPlan = buildWeeklyPlan(profile, signal);
-  const contentIdeas = buildContentIdeas(profile);
+export async function generateInsights(profile) {
+  const context = buildCreatorContext(profile);
 
   await wait();
 
   return {
-    weeklyPlan,
-    contentIdeas,
-    contentPillars: ["Trust", "Utility", "Product proof"],
-    campaignReadiness: clamp(72 + Math.round(toNumber(profile.followers) / 14000), 72, 95),
-    narrativeAngle: `${signal.bestPerformer} works best for this audience.`,
+    audienceSummary: context.audienceSummary,
+    dataPointsAnalyzed: formatNumber(context.parsedAnalytics.dataPointsAnalyzed),
+    confidenceScore: `${context.parsedAnalytics.confidenceScore}%`,
+    summaryPoints: [
+      `Age: ${context.audienceSummary.age}`,
+      `Gender: ${context.audienceSummary.gender}`,
+      `Top city: ${context.audienceSummary.topCities[0]}`,
+      `Active time: ${context.parsedAnalytics.audience.activeTime}`
+    ],
+    reason: `${context.audienceSummary.primaryAudience} ${context.parsedAnalytics.summary.audienceHeadline}`
+  };
+}
+
+export async function generateStrategy(profile) {
+  const context = buildCreatorContext(profile);
+
+  await wait();
+
+  return {
+    ...context.contentStrategy,
+    weeklyPlan: context.weeklyPlan,
+    contentIdeas: context.contentIdeas,
     whatToPostNext: {
-      title: weeklyPlan[0].title,
-      why: weeklyPlan[0].why,
-      time: weeklyPlan[0].time
+      title: context.weeklyPlan[0].title,
+      why: context.weeklyPlan[0].why,
+      time: context.weeklyPlan[0].time
+    }
+  };
+}
+
+export async function generateMonetization(profile) {
+  const context = buildCreatorContext(profile);
+
+  await wait();
+
+  return context.monetization;
+}
+
+export async function matchBrands(profile) {
+  const context = buildCreatorContext(profile);
+
+  await wait();
+
+  return context.brandMatches;
+}
+
+export async function generateCreatorInsights(profile) {
+  const context = buildCreatorContext(profile);
+
+  await wait();
+
+  return {
+    tone: getLanguageStyle(context.signal, context.profile.language),
+    reachBand: getReachBand(context.followers),
+    wowMoments: [
+      `Analyzing ${formatNumber(context.parsedAnalytics.dataPointsAnalyzed)} audience data points...`,
+      context.audienceSummary.wowMoment,
+      `${context.brandMatches[0].matchPercent}% brand fit found`
+    ],
+    audienceSummary: context.audienceSummary,
+    audienceInsights: {
+      ageGroup: context.audienceSummary.ageGroup,
+      primaryAudience: context.audienceSummary.primaryAudience,
+      interests: context.audienceSummary.interests,
+      purchaseIntentScore: context.audienceSummary.purchaseIntentScore
+    },
+    contentPerformance: {
+      avgEngagementRate: `${context.parsedAnalytics.behavior.engagementRate.toFixed(1)}%`,
+      avgEngagementRateValue: context.parsedAnalytics.behavior.engagementRate,
+      bestPerformingContentTypes: context.parsedAnalytics.audience.contentMix,
+      optimalPostingTimes: context.parsedAnalytics.audience.activeHours,
+      bestPerformer: context.parsedAnalytics.summary.bestPerformer
+    },
+    contentStrategy: context.contentStrategy,
+    monetization: context.monetization,
+    brandMatches: context.brandMatches,
+    growthTasks: context.growthTasks,
+    gamification: context.gamification,
+    matchSignals: {
+      bestAudience: context.signal.audience,
+      bestBrandCategories: context.signal.categories,
+      geographyBias: context.profile.city,
+      contentStyle: context.signal.contentStyle,
+      purchaseIntentScore: context.audienceSummary.purchaseIntentScore
+    }
+  };
+}
+
+export async function generateContentPlan(profile) {
+  const context = buildCreatorContext(profile);
+
+  await wait();
+
+  return {
+    weeklyPlan: context.weeklyPlan,
+    contentIdeas: context.contentIdeas,
+    contentPillars: ["Trust", "Utility", "Product proof"],
+    campaignReadiness: clamp(context.monetization.brandReadinessScore - 4, 72, 95),
+    narrativeAngle: `${context.parsedAnalytics.summary.bestPerformer} works best for this audience.`,
+    whatToPostNext: {
+      title: context.weeklyPlan[0].title,
+      why: context.weeklyPlan[0].why,
+      time: context.weeklyPlan[0].time
     }
   };
 }
@@ -617,17 +756,13 @@ export async function matchCreatorsToCampaign(campaign, options = {}) {
   const savedCreator = createSavedCreatorCandidate(options.creatorSession);
   const basePool = savedCreator ? [savedCreator, ...creatorRoster] : [...creatorRoster];
   const discoveryFilters = options.discoveryFilters || {};
-  const workingCampaign = {
-    category: campaign.category || options.creatorSession?.profile?.niche || "Lifestyle",
-    targetAudience: campaign.targetAudience || brandCampaignOptions.audiences[0],
-    goal: campaign.goal || brandCampaignOptions.goals[0],
-    geography: campaign.geography || brandCampaignOptions.geographies[1],
-    desiredOutcome: campaign.desiredOutcome || brandCampaignOptions.outcomes[0]
-  };
+  const workingCampaign = normalizeCampaignInput(campaign, options);
 
   const filteredPool = basePool.filter((creator) => {
     const matchesNiche =
-      !discoveryFilters.niche || discoveryFilters.niche === "All" || creator.niche === discoveryFilters.niche;
+      !discoveryFilters.niche ||
+      discoveryFilters.niche === "All" ||
+      normalizeNiche(creator.niche) === normalizeNiche(discoveryFilters.niche);
     const matchesEngagement =
       !discoveryFilters.minEngagement ||
       Number(creator.engagementRate) >= Number(discoveryFilters.minEngagement);
@@ -639,24 +774,20 @@ export async function matchCreatorsToCampaign(campaign, options = {}) {
   });
 
   const poolToScore = filteredPool.length ? filteredPool : basePool;
-
   const ranked = poolToScore
     .map((creator) => {
-      const score = creatorMatchesCampaign(creator, workingCampaign);
-
-      return normalizeMatchOutput(
-        {
-          ...creator,
-          followers: creator.followers,
-          avgViews: creator.avgViews || Math.round(toNumber(creator.followers) * 1.6)
-        },
-        workingCampaign,
-        score
-      );
+      const normalizedCreator = {
+        ...creator,
+        niche: normalizeNiche(creator.niche),
+        avgViews: creator.avgViews || Math.round(toNumber(creator.followers) * 1.6)
+      };
+      const score = creatorMatchesCampaign(normalizedCreator, workingCampaign);
+      return normalizeMatchOutput(normalizedCreator, workingCampaign, score);
     })
     .sort((a, b) => b.matchPercent - a.matchPercent);
 
   await wait();
+
   return ranked.slice(0, 5);
 }
 
@@ -665,27 +796,28 @@ export async function generateCampaignStrategy(input, options = {}) {
     options.matchedCreators && options.matchedCreators.length
       ? options.matchedCreators
       : await matchCreatorsToCampaign(input, options);
-  const category = input.category || options.creatorSession?.profile?.niche || matchedCreators[0]?.niche || "Lifestyle";
+  const normalizedCampaign = normalizeCampaignInput(input, options);
+  const categoryLabel = input.category || normalizedCampaign.rawCategory || matchedCreators[0]?.niche || "Lifestyle";
   const topCreator = matchedCreators[0];
   const totalCreatorViews = matchedCreators.reduce((sum, creator) => sum + Number(creator.avgViews || 0), 0);
-  const projectedViews = Math.max(totalCreatorViews * 1.15, toNumber(input.budget) * 14);
+  const projectedViews = Math.max(totalCreatorViews * 1.15, toNumber(normalizedCampaign.budget) * 14);
   const projectedConversions = Math.max(
     Math.round((projectedViews * clamp(topCreator?.conversionScore || 76, 65, 94)) / 5200),
     48
   );
   const projectedCtr = clamp(1.3 + (topCreator?.conversionScore || 76) / 100, 1.5, 2.9).toFixed(1);
-  const platformMix = [...new Set(matchedCreators.flatMap((creator) => creator.bestFormats || []))].slice(0, 3);
+  const platformMix = unique(matchedCreators.flatMap((creator) => creator.bestFormats || [])).slice(0, 3);
 
   await wait();
 
   return {
-    campaignName: `${category} ${input.goal} Sprint`,
-    headline: `AI recommends a ${category.toLowerCase()} creator push for ${input.desiredOutcome.toLowerCase()}.`,
-    strategy: `Lead with ${CAMPAIGN_HINTS[input.goal] || "simple creator content"}. Keep it clear, local, and proof-led.`,
+    campaignName: `${categoryLabel} ${normalizedCampaign.goal} Sprint`,
+    headline: `AI recommends a ${categoryLabel.toLowerCase()} creator push for ${normalizedCampaign.desiredOutcome.toLowerCase()}.`,
+    strategy: `Lead with ${CAMPAIGN_HINTS[normalizedCampaign.goal] || "simple creator content"}. Keep it clear, local, and proof-led.`,
     idealCreatorProfile: [
-      `${category} creator with 6%+ engagement`,
-      `Strong fit in ${input.geography}`,
-      `Audience similar to ${input.targetAudience.toLowerCase()}`
+      `${categoryLabel} creator with 6%+ engagement`,
+      `Strong fit in ${normalizedCampaign.geography}`,
+      `Audience similar to ${normalizedCampaign.targetAudience.toLowerCase()}`
     ],
     suggestedCreators: matchedCreators,
     matchPool: matchedCreators,
@@ -693,6 +825,11 @@ export async function generateCampaignStrategy(input, options = {}) {
       `${formatCompact(projectedViews)} projected views`,
       `${projectedCtr}% expected CTR`,
       `${formatNumber(projectedConversions)} projected conversions`
+    ],
+    expectedResults: [
+      `${formatCompact(projectedViews)} views`,
+      `${projectedCtr}% CTR`,
+      `${formatNumber(projectedConversions)} conversions`
     ],
     deliverables: [
       "1 launch reel per creator",
@@ -707,22 +844,23 @@ export async function generateCampaignStrategy(input, options = {}) {
       { phase: "Optimize", date: "Day 7", summary: "Double down on the best hook." }
     ],
     flow: [
-      { step: "Define", summary: `${input.goal} with ${formatInr(toNumber(input.budget))} budget.` },
+      { step: "Define", summary: `${normalizedCampaign.goal} with ${formatInr(toNumber(normalizedCampaign.budget))} budget.` },
       { step: "Design", summary: `Use ${topCreator?.contentStyle || "proof-led"} content that feels native.` },
       { step: "Discover", summary: `${matchedCreators.length} strong creator fits shortlisted.` },
       { step: "Test", summary: "Start with one winning hook and one CTA." },
-      { step: "Analytics", summary: `Track views, CTR, and ${input.desiredOutcome.toLowerCase()}.` }
+      { step: "Analytics", summary: `Track views, CTR, and ${normalizedCampaign.desiredOutcome.toLowerCase()}.` }
     ],
     forecast: {
       projectedViews: formatCompact(projectedViews),
       projectedCtr: `${projectedCtr}%`,
       projectedConversions: formatNumber(projectedConversions)
     },
+    platformMix,
     contextSignal: options.creatorSession
       ? `Using saved ${options.creatorSession.profile.niche.toLowerCase()} creator intelligence`
       : "Using live creator discovery data",
-    successMetric: `Optimize for ${input.desiredOutcome.toLowerCase()}`,
-    creativeDirection: `Keep it simple: show the result first, explain in 2 points, then end with one action.`,
+    successMetric: `Optimize for ${normalizedCampaign.desiredOutcome.toLowerCase()}`,
+    creativeDirection: "Keep it simple: show the result first, explain in 2 points, then end with one action.",
     testingPlan: [
       "Test one hook with urgency",
       "Test one creator with stronger proof",
@@ -745,14 +883,21 @@ export async function generateAnalytics(campaign, options = {}) {
       ? campaign.matchedCreators
       : strategy.suggestedCreators;
   const totalViewsBase = matchedCreators.reduce((sum, creator) => sum + Number(creator.avgViews || 0), 0);
-  const avgEngagement = matchedCreators.reduce((sum, creator) => sum + Number(creator.engagementRate || 0), 0) /
+  const avgEngagement =
+    matchedCreators.reduce((sum, creator) => sum + Number(creator.engagementRate || 0), 0) /
     Math.max(matchedCreators.length, 1);
-  const ctrValue = clamp(1.4 + matchedCreators.reduce((sum, creator) => sum + Number(creator.conversionScore || 0), 0) / (matchedCreators.length * 120), 1.6, 3.0);
+  const ctrValue = clamp(
+    1.4 +
+      matchedCreators.reduce((sum, creator) => sum + Number(creator.conversionScore || 0), 0) /
+        (matchedCreators.length * 120),
+    1.6,
+    3.0
+  );
   const views = Math.max(Math.round(totalViewsBase * 1.18), 140000);
   const engagements = Math.round(views * (avgEngagement / 100) * 0.42);
   const conversions = Math.max(Math.round((views * ctrValue) / 130), 110);
-  const brandReadyPercent =
-    options.creatorSession?.insights?.gamification?.brandReadyPercent || 76;
+  const brandReadyPercent = options.creatorSession?.insights?.gamification?.brandReadyPercent || 76;
+  const shares = [46, 31, 23];
 
   await wait();
 
@@ -824,11 +969,11 @@ export async function generateAnalytics(campaign, options = {}) {
     ],
     channelPerformance: (strategy.platformMix || ["Reels", "Stories", "Shorts"]).map((channel, index) => ({
       channel,
-      views: formatCompact(views * [0.46, 0.31, 0.23][index] || views * 0.2),
-      engagement: formatCompact(engagements * [0.44, 0.32, 0.24][index] || engagements * 0.2),
+      views: formatCompact(views * ((shares[index] || 20) / 100)),
+      engagement: formatCompact(engagements * ((shares[index] || 20) / 100)),
       ctr: `${(ctrValue + (index === 0 ? 0.2 : index === 1 ? 0 : -0.1)).toFixed(1)}%`,
-      conversions: formatNumber(conversions * [0.45, 0.33, 0.22][index] || conversions * 0.2),
-      share: [46, 31, 23][index] || 20
+      conversions: formatNumber(conversions * ((shares[index] || 20) / 100)),
+      share: shares[index] || 20
     })),
     funnel: [
       { stage: "Reached", value: formatCompact(views), width: 100 },
@@ -840,8 +985,8 @@ export async function generateAnalytics(campaign, options = {}) {
     creatorPerformance: matchedCreators.slice(0, 3).map((creator, index) => ({
       name: creator.name,
       status: index === 0 ? "Top performer" : index === 1 ? "Reliable closer" : "Ramping",
-      content: `${creator.bestFormats?.[0] || "Reel"} with ${creator.matchReasons[0]?.toLowerCase() || "clear proof"}`,
-      views: formatCompact((creator.avgViews || 80000) * (index === 0 ? 1.05 : 0.82)),
+      content: `${creator.bestFormats?.[0] || "Reel"} with ${creator.matchReasons?.[0]?.toLowerCase() || "clear proof"}`,
+      views: formatCompact((creator.avgViews || 80000) * (index === 0 ? 1.05 : index === 1 ? 0.88 : 0.82)),
       engagement: `${Number(creator.engagementRate).toFixed(1)}%`,
       ctr: `${clamp(ctrValue + 0.2 - index * 0.1, 1.5, 3.2).toFixed(1)}%`,
       conversions: formatNumber(conversions * (index === 0 ? 0.42 : index === 1 ? 0.33 : 0.25))

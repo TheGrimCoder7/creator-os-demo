@@ -23,7 +23,9 @@ const getInitialMessages = () => [
 ];
 
 const initialState = {
+  creatorDraft: null,
   creatorSession: null,
+  campaignDraft: null,
   campaignSession: null,
   workspaceSession: null,
   copilotMessages: getInitialMessages(),
@@ -80,17 +82,29 @@ export function AppStateProvider({ children }) {
     () => ({
       ...state,
       isHydrated,
+      saveCreatorDraft: (creatorDraft) =>
+        setState((current) => ({
+          ...current,
+          creatorDraft
+        })),
       saveCreatorSession: (creatorSession) =>
         setState((current) => ({
           ...current,
+          creatorDraft: creatorSession.profile,
           creatorSession,
           campaignSession: null,
           workspaceSession: null,
           demoMode: false
         })),
+      saveCampaignDraft: (campaignDraft) =>
+        setState((current) => ({
+          ...current,
+          campaignDraft
+        })),
       saveCampaignSession: (campaignSession, workspaceSession) =>
         setState((current) => ({
           ...current,
+          campaignDraft: campaignSession.input,
           campaignSession,
           workspaceSession: workspaceSession || current.workspaceSession
         })),
@@ -110,13 +124,14 @@ export function AppStateProvider({ children }) {
           );
           const xpDelta = nextTasks.reduce((sum, task, index) => {
             const previousTask = current.creatorSession.insights.growthTasks[index];
+            const rewardXp = task.rewardXp ?? task.xp;
 
             if (task.done && !previousTask.done) {
-              return sum + task.xp;
+              return sum + rewardXp;
             }
 
             if (!task.done && previousTask.done) {
-              return sum - task.xp;
+              return sum - rewardXp;
             }
 
             return sum;
@@ -224,7 +239,9 @@ export function AppStateProvider({ children }) {
 
         setState((current) => ({
           ...current,
+          creatorDraft: demoCreatorProfile,
           creatorSession,
+          campaignDraft: demoCampaignInput,
           campaignSession,
           workspaceSession,
           demoMode: true,

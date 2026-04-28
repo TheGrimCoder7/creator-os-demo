@@ -28,20 +28,17 @@ export const instagramInputOptions = [
   {
     id: "upload",
     label: "Upload screenshot",
-    hint: "Best if you already have Instagram Insights",
-    helper: "Just upload. AI will read it for you."
+    hint: "Use your Instagram Insights screenshot"
   },
   {
-    id: "sample",
-    label: "Use sample data",
-    hint: "Good for a quick walkthrough",
-    helper: "We will load a realistic audience sample."
+    id: "manual",
+    label: "Enter details",
+    hint: "Add niche, followers, location, engagement"
   },
   {
     id: "demo",
     label: "Use demo profile",
-    hint: "Fastest investor demo",
-    helper: "Everything fills automatically."
+    hint: "Fastest path for the full demo"
   }
 ];
 
@@ -230,7 +227,8 @@ export const demoCreatorProfile = {
   city: "Indore",
   language: "Hinglish",
   goal: "Get brand deals",
-  analyticsSource: "demo"
+  analyticsSource: "demo",
+  engagement: "7.4"
 };
 
 export const demoCampaignInput = {
@@ -245,17 +243,29 @@ export const demoCampaignInput = {
 export const landingPreviewCards = [
   {
     title: "Upload insights",
-    label: "Creator side",
-    bullets: ["Instagram screenshot", "AI reads your audience", "Next step shown clearly"]
+    label: "Creator",
+    bullets: ["Instagram screenshot", "AI reads audience", "Next post shown"]
   },
   {
-    title: "Get a growth plan",
+    title: "Get your move",
     label: "AI coach",
-    bullets: ["What to post next", "Best time to post", "Best brand categories"]
+    bullets: ["Post at 10 PM", "+28% engagement", "Keep your streak"]
   },
   {
-    title: "Match with brands",
-    label: "Brand side",
-    bullets: ["Smart creator fit", "Clear deliverables", "Live analytics and rewards"]
+    title: "Unlock deals",
+    label: "Earnings",
+    bullets: ["92% brand match", "₹15K-₹40K range", "Accept deal fast"]
   }
+];
+
+export const tractionStats = [
+  { label: "Creators using this", value: "2,300" },
+  { label: "Earned through matches", value: "₹8L+" },
+  { label: "Time to first plan", value: "60 sec" }
+];
+
+export const landingActivityFeed = [
+  "Rahul earned ₹5,000",
+  "Neha unlocked a 91% brand fit",
+  "Aman posted at 10 PM and gained +26% engagement"
 ];
