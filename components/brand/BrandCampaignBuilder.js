@@ -139,8 +139,8 @@ export default function BrandCampaignBuilder() {
   };
 
   const contextNote = creatorSession
-    ? `${creatorSession.profile.niche} creator intelligence is active. AI will bias matches toward that audience and content style.`
-    : "No creator profile loaded yet. AI will search the wider creator pool.";
+    ? `${creatorSession.profile.niche} creator memory is active.`
+    : "No creator profile yet. AI will use the wider pool.";
 
   const discoverySummary = useMemo(() => {
     if (!result?.matchedCreators?.length) {
@@ -160,13 +160,13 @@ export default function BrandCampaignBuilder() {
               Tell AI what you want
             </h2>
             <p className="mt-3 text-sm leading-6 text-slate">
-              One brief in. Strategy, creator fit, and expected results out.
+              One brief in. Clear creator fit out.
             </p>
           </div>
 
           <div className="mb-6 rounded-3xl bg-teal-50 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Connected context</p>
-            <p className="mt-2 text-sm leading-6 text-slate">{contextNote}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Connected</p>
+            <p className="mt-2 text-sm font-semibold text-ink">{contextNote}</p>
           </div>
 
           <div className="grid gap-5">
@@ -352,7 +352,7 @@ export default function BrandCampaignBuilder() {
                 <Search className="h-5 w-5 text-teal-700" />
                 <p className="font-display text-xl font-semibold text-ink">Discovery summary</p>
               </div>
-              <p className="mt-3 text-sm leading-7 text-slate">{discoverySummary}</p>
+              <p className="mt-3 text-sm text-slate">{discoverySummary}</p>
             </div>
           </div>
         </SectionCard>
@@ -362,8 +362,8 @@ export default function BrandCampaignBuilder() {
         <LoadingPanel
           title="AI is shaping the campaign"
           steps={[
-            "Reading creator and audience fit",
-            "Ranking the best creators for this brief",
+            "Reading audience fit",
+            "Ranking creators",
             "Forecasting views, CTR, and conversions"
           ]}
         />
@@ -391,17 +391,17 @@ export default function BrandCampaignBuilder() {
             <StatTile
               label="Projected views"
               value={result.strategy.forecast.projectedViews}
-              hint={result.strategy.contextSignal}
+              hint="Match signal"
             />
             <StatTile
               label="Projected CTR"
               value={result.strategy.forecast.projectedCtr}
-              hint={result.strategy.successMetric}
+              hint="Click goal"
             />
             <StatTile
               label="Projected conversions"
               value={result.strategy.forecast.projectedConversions}
-              hint="Forecast from creator fit and brief quality"
+              hint="Outcome goal"
             />
           </div>
 
@@ -421,7 +421,7 @@ export default function BrandCampaignBuilder() {
             <div className="rounded-[28px] bg-ink p-5 text-white">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-200">AI says</p>
               <p className="mt-3 font-display text-2xl font-semibold">{result.strategy.headline}</p>
-              <p className="mt-3 text-sm leading-7 text-white/80">{result.strategy.strategy}</p>
+              <p className="mt-3 text-sm text-white/80">{result.strategy.strategy}</p>
             </div>
 
             <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -488,7 +488,7 @@ export default function BrandCampaignBuilder() {
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <h3 className="font-display text-xl font-semibold text-ink">{creator.name}</h3>
-                      <p className="mt-1 text-sm text-slate">
+                      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-slate">
                         {creator.niche} - {creator.city}
                       </p>
                     </div>

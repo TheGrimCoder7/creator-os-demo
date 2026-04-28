@@ -34,7 +34,7 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
         <StatTile
           label="Level"
           value={insights.gamification.label}
-          hint={`${insights.gamification.xp} XP and ${insights.gamification.streakDays}-day streak`}
+          hint={`${insights.gamification.xp} XP · ${insights.gamification.streakDays}-day streak`}
         />
         <StatTile
           label="Brand Ready"
@@ -62,7 +62,7 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
           <div className="rounded-[28px] bg-ink p-5 text-white">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-200">Post next</p>
             <p className="mt-3 font-display text-2xl font-semibold">{contentPlan.whatToPostNext.title}</p>
-            <p className="mt-3 text-sm leading-7 text-white/80">{insights.contentStrategy.nextPost}</p>
+            <p className="mt-3 text-sm text-white/80">{insights.contentStrategy.nextPost}</p>
           </div>
 
           <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -145,8 +145,8 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
               <div className="rounded-3xl border border-teal-100 bg-white p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Buying power</p>
                 <p className="mt-3 text-lg font-semibold text-ink">{insights.audienceSummary.buyingPower}</p>
-                <p className="mt-2 text-sm text-slate">
-                  Best for {insights.monetization.bestBrandCategories[0].toLowerCase()} campaigns
+                <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate">
+                  Best for {insights.monetization.bestBrandCategories[0]}
                 </p>
               </div>
             </div>
@@ -174,16 +174,16 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-lg font-semibold text-ink">{match.brand}</p>
-                    <p className="mt-1 text-sm text-slate">{match.category}</p>
+                    <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-slate">{match.category}</p>
                   </div>
                   <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
                     {match.matchPercent}% match
                   </span>
                 </div>
-                <p className="mt-3 text-sm leading-6 text-slate">{match.reason}</p>
+                <p className="mt-3 text-sm text-slate">{match.reason}</p>
                 <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-mist px-3 py-2 text-xs font-semibold text-ink">
                   <BadgeIndianRupee className="h-3.5 w-3.5 text-teal-700" />
-                  Estimated value: {match.estimatedValue}
+                  {match.estimatedValue}
                 </div>
               </article>
             ))}
@@ -204,8 +204,8 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
             <p className="mt-3 text-sm text-slate">{leadTask.why}</p>
           </div>
 
-          <div className="mt-5 grid gap-3">
-            {insights.growthTasks.map((task) => (
+            <div className="mt-5 grid gap-3">
+              {insights.growthTasks.map((task) => (
               <button
                 key={task.id}
                 type="button"
@@ -226,7 +226,7 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-ink">{task.label}</p>
-                    <p className="mt-1 text-sm text-slate">{task.why}</p>
+                    <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-slate">{task.why}</p>
                   </div>
                 </div>
                 <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-teal-700">
@@ -266,7 +266,7 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-ink">{item.title}</p>
-                  <p className="mt-1 text-sm text-slate">
+                  <p className="mt-1 text-xs font-semibold uppercase tracking-[0.14em] text-slate">
                     {item.channel} at {item.time}
                   </p>
                   <p className="mt-2 text-sm text-slate">{item.why}</p>
@@ -302,11 +302,11 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
           <div className="rounded-3xl border border-teal-100 bg-white p-5">
             <Users className="h-5 w-5 text-teal-700" />
             <p className="mt-3 text-sm font-semibold text-ink">Audience</p>
-            <p className="mt-2 text-sm text-slate">{insights.audienceSummary.primaryAudience}</p>
+            <p className="mt-2 text-sm text-slate">{insights.audienceSummary.age}</p>
           </div>
           <div className="rounded-3xl border border-teal-100 bg-white p-5">
             <Gem className="h-5 w-5 text-teal-700" />
-            <p className="mt-3 text-sm font-semibold text-ink">Monetization</p>
+            <p className="mt-3 text-sm font-semibold text-ink">Next unlock</p>
             <p className="mt-2 text-sm text-slate">{topCampaignNote}</p>
           </div>
           <div className="rounded-3xl border border-teal-100 bg-white p-5">
@@ -319,7 +319,7 @@ export default function StrategyResults({ creatorSession, campaignSession }) {
           <div className="mt-5 rounded-3xl bg-ink p-5 text-white">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-200">Best current fit</p>
             <p className="mt-3 text-lg font-semibold">{bestBrand.brand}</p>
-            <p className="mt-2 text-sm leading-6 text-white/80">{bestBrand.reason}</p>
+            <p className="mt-2 text-sm text-white/80">{bestBrand.reason}</p>
           </div>
         ) : null}
       </SectionCard>

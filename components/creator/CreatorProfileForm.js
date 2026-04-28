@@ -28,14 +28,14 @@ export default function CreatorProfileForm({
           Upload your insights
         </h2>
         <p className="mt-3 text-sm leading-6 text-slate">
-          AI reads your audience, tells you what to post next, and unlocks brand matches.
+          AI reads your audience and tells you what to post next.
         </p>
       </div>
 
       {contextNote ? (
         <div className="mb-6 rounded-3xl bg-teal-50 p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Saved memory</p>
-          <p className="mt-2 text-sm leading-6 text-slate">{contextNote}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Saved</p>
+          <p className="mt-2 text-sm font-semibold text-ink">{contextNote}</p>
         </div>
       ) : null}
 
@@ -66,7 +66,6 @@ export default function CreatorProfileForm({
                 <div>
                   <p className="text-sm font-semibold text-ink">{option.label}</p>
                   <p className="mt-1 text-sm text-slate">{option.hint}</p>
-                  <p className="mt-2 text-xs uppercase tracking-[0.16em] text-teal-700">{option.helper}</p>
                 </div>
               </div>
             </button>

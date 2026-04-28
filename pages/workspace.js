@@ -5,8 +5,8 @@ export default function WorkspacePage() {
   return (
     <AppShell
       eyebrow="Step 3 - Workspace"
-      title="See the campaign move in real time."
-      subtitle="Tasks, rewards, creators, and analytics stay connected in one calm execution view."
+      title="Track tasks. Track results."
+      subtitle="Everything stays in one calm live view."
     >
       <CampaignWorkspaceView />
     </AppShell>

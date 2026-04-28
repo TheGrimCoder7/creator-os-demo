@@ -5,8 +5,8 @@ export default function BrandBuilderPage() {
   return (
     <AppShell
       eyebrow="Step 2 - Brand"
-      title="Tell AI your campaign goal."
-      subtitle="AI turns the brief into strategy, creator matches, deliverables, and expected results."
+      title="Set the brief. Get creators."
+      subtitle="AI turns the brief into a clear match and plan."
     >
       <BrandCampaignBuilder />
     </AppShell>

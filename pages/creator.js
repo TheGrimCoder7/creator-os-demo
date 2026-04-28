@@ -116,8 +116,8 @@ export default function CreatorDashboardPage() {
   return (
     <AppShell
       eyebrow="Step 1 - Creator"
-      title="Upload your insights. Get your next move."
-      subtitle="AI reads your audience, tells you what to post, and unlocks the best brand fits."
+      title="Upload insights. Get next post."
+      subtitle="AI reads your audience and shows what to do next."
       footerCta={
         <Link
           href="/brand-builder"
@@ -138,8 +138,8 @@ export default function CreatorDashboardPage() {
           isLoading={isLoading}
           contextNote={
             creatorSession
-              ? "Your creator profile is saved. Brand matching and workspace analytics will use it."
-              : "Start with your Instagram insights. AI will do the rest."
+              ? "Saved. Brand and workspace will use this."
+              : "Start with Instagram insights."
           }
         />
 
@@ -148,8 +148,8 @@ export default function CreatorDashboardPage() {
             title="Analyzing your audience..."
             steps={[
               "Reading age, cities, active hours, and content behavior",
-              "Building your posting plan and growth tasks",
-              "Ranking the best brands for your audience"
+              "Building your posting plan",
+              "Ranking brand fits"
             ]}
           />
         ) : creatorSession ? (
@@ -164,15 +164,9 @@ export default function CreatorDashboardPage() {
                 One upload. Clear next steps.
               </h2>
               <div className="mt-6 grid gap-3">
-                <div className="rounded-3xl border border-teal-100 bg-mist/80 p-4 text-sm text-ink">
-                  AI reads your audience
-                </div>
-                <div className="rounded-3xl border border-teal-100 bg-mist/80 p-4 text-sm text-ink">
-                  AI tells you what to post next
-                </div>
-                <div className="rounded-3xl border border-teal-100 bg-mist/80 p-4 text-sm text-ink">
-                  AI unlocks brand matches and rewards
-                </div>
+                <div className="rounded-3xl border border-teal-100 bg-mist/80 p-4 text-sm text-ink">1. AI reads your audience</div>
+                <div className="rounded-3xl border border-teal-100 bg-mist/80 p-4 text-sm text-ink">2. AI picks your next post</div>
+                <div className="rounded-3xl border border-teal-100 bg-mist/80 p-4 text-sm text-ink">3. AI unlocks brand fits</div>
               </div>
             </div>
           </div>

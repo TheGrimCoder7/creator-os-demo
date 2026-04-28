@@ -7,10 +7,16 @@ import { navigationItems } from "@/data/navigation";
 import { useAppState } from "@/components/system/AppStateProvider";
 
 const flowSteps = [
-  { href: "/creator", label: "Upload insights" },
-  { href: "/brand-builder", label: "Match brand" },
-  { href: "/workspace", label: "Track results" }
+  { href: "/creator", label: "Upload" },
+  { href: "/brand-builder", label: "Match" },
+  { href: "/workspace", label: "Track" }
 ];
+
+const routePromptMap = {
+  "/creator": "Upload insights. Get your next post.",
+  "/brand-builder": "Set the brief. Review the match.",
+  "/workspace": "Check tasks. Check results."
+};
 
 export default function AppShell({ eyebrow, title, subtitle, children, footerCta }) {
   const router = useRouter();
@@ -20,19 +26,14 @@ export default function AppShell({ eyebrow, title, subtitle, children, footerCta
 
   const memorySignals = [
     creatorSession ? `${creatorSession.profile.niche} creator` : null,
-    campaignSession ? `${campaignSession.input.goal} brief` : null,
-    workspaceSession ? `${workspaceSession.analytics?.[3]?.value || "0"} conversions` : null,
     creatorSession?.insights?.gamification
-      ? `${creatorSession.insights.gamification.label} - ${creatorSession.insights.gamification.brandReadyPercent}% ready`
-      : null
-  ].filter(Boolean);
-
-  const routePrompt =
-    router.pathname === "/creator"
-      ? "Upload insights or use the demo profile."
-      : router.pathname === "/brand-builder"
-        ? "Build the brief and review AI matches."
-        : "Track delivery, clicks, and rewards.";
+      ? `${creatorSession.insights.gamification.brandReadyPercent}% ready`
+      : null,
+    campaignSession ? `${campaignSession.input.goal} brief` : null,
+    workspaceSession ? `${workspaceSession.analytics?.[3]?.value || "0"} conversions` : null
+  ]
+    .filter(Boolean)
+    .slice(0, 3);
 
   const handleStartDemo = async () => {
     if (isStartingDemo) {
@@ -55,15 +56,15 @@ export default function AppShell({ eyebrow, title, subtitle, children, footerCta
       <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 pb-24 pt-6 sm:px-6 lg:px-8">
         <header className="glass-panel sticky top-4 z-20 rounded-[30px] px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-3">
+            <Link href="/" className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-white shadow-float">
                 <Sparkles className="h-5 w-5" />
               </div>
               <div>
                 <p className="font-display text-xl font-bold tracking-tight text-ink">Creator OS</p>
-                <p className="text-sm text-slate">AI growth coach for creators and brands</p>
+                <p className="text-sm text-slate">AI coach for growth and earnings</p>
               </div>
-            </div>
+            </Link>
 
             <div className="flex flex-col gap-3 lg:items-end">
               <nav className="flex flex-wrap gap-2">
@@ -95,7 +96,7 @@ export default function AppShell({ eyebrow, title, subtitle, children, footerCta
                   className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-teal-800 disabled:opacity-70"
                 >
                   <Play className="h-4 w-4" />
-                  {isStartingDemo ? "Preparing demo..." : demoMode ? "Reload demo" : "Try demo"}
+                  {isStartingDemo ? "Loading..." : demoMode ? "Reload demo" : "Try demo"}
                 </button>
 
                 <button
@@ -116,7 +117,7 @@ export default function AppShell({ eyebrow, title, subtitle, children, footerCta
             <div>
               <p className="mb-3 text-sm font-semibold uppercase tracking-[0.28em] text-teal-700">{eyebrow}</p>
               <h1 className="font-display text-4xl font-bold leading-tight text-ink sm:text-5xl">{title}</h1>
-              <p className="mt-4 max-w-2xl text-base leading-7 text-slate sm:text-lg">{subtitle}</p>
+              <p className="mt-4 max-w-xl text-base leading-7 text-slate sm:text-lg">{subtitle}</p>
 
               {memorySignals.length ? (
                 <div className="mt-5 flex flex-wrap gap-2">
@@ -135,12 +136,12 @@ export default function AppShell({ eyebrow, title, subtitle, children, footerCta
             <div className="surface-panel grid gap-4 p-6">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-teal-700">
-                  What next
+                  Next
                 </span>
                 <span className="text-sm font-medium text-slate">3 steps</span>
               </div>
 
-              <div className="grid gap-3">
+              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
                 {flowSteps.map((step, index) => {
                   const isActive = router.pathname === step.href;
 
@@ -161,21 +162,20 @@ export default function AppShell({ eyebrow, title, subtitle, children, footerCta
               </div>
 
               <div className="rounded-2xl bg-teal-50/70 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">System memory</p>
-                <p className="mt-2 text-sm leading-6 text-slate">{routePrompt}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Do next</p>
+                <p className="mt-2 text-sm font-semibold text-ink">
+                  {routePromptMap[router.pathname] || "Keep the flow moving."}
+                </p>
               </div>
 
               {creatorSession?.insights?.gamification ? (
                 <div className="rounded-2xl bg-white px-4 py-4 ring-1 ring-teal-100">
                   <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Progress</p>
-                      <p className="mt-2 text-sm font-semibold text-ink">
-                        {creatorSession.insights.gamification.label}
-                      </p>
-                    </div>
+                    <p className="text-sm font-semibold text-ink">
+                      {creatorSession.insights.gamification.label}
+                    </p>
                     <p className="text-right text-sm font-semibold text-teal-700">
-                      {creatorSession.insights.gamification.brandReadyPercent}% Brand Ready
+                      {creatorSession.insights.gamification.brandReadyPercent}% ready
                     </p>
                   </div>
                   <div className="mt-3 h-2 rounded-full bg-mist">

@@ -3,18 +3,15 @@ export default function LoadingPanel({ title, steps }) {
     <div className="surface-panel flex h-full flex-col justify-between p-6 sm:p-7">
       <div>
         <span className="inline-flex rounded-full bg-teal-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-teal-700">
-          AI is analyzing...
+          AI is working
         </span>
         <h3 className="mt-4 font-display text-2xl font-semibold text-ink">{title}</h3>
-        <p className="mt-3 max-w-xl text-sm leading-6 text-slate">
-          Simulating audience signals, creator fit, and next-best actions.
-        </p>
       </div>
 
-      <div className="mt-8 grid gap-4">
+      <div className="mt-8 grid gap-3">
         {steps.map((step) => (
           <div key={step} className="rounded-3xl border border-teal-100 bg-mist p-4">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-2 flex items-center justify-between">
               <p className="text-sm font-semibold text-ink">{step}</p>
               <span className="h-2.5 w-2.5 rounded-full bg-teal-500 animate-pulse" />
             </div>

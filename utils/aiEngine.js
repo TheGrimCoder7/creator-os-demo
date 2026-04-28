@@ -345,7 +345,7 @@ const buildBrandMatches = (profile, audienceSummary) => {
       brand: brand.name,
       category: signal.categories[Math.min(index, signal.categories.length - 1)],
       matchPercent,
-      reason: `${brand.name} is a ${matchPercent}% match because your audience shows ${brand.reason}.`,
+      reason: `${matchPercent}% fit · ${brand.reason}`,
       estimatedValue: formatInr(baseValue + index * 4500),
       fit: `${matchPercent}% fit`
     };
@@ -573,15 +573,10 @@ export async function generateCreatorInsights(profile) {
       brandReadinessScore,
       improveToUnlock:
         brandReadinessScore >= 85
-          ? "Keep posting proof-led content to reach premium deals."
-          : "Post more proof-led content and stronger product CTAs to unlock higher-value deals."
+          ? "Keep posting proof-led content."
+          : "Add more proof and clearer CTAs."
     },
     brandMatches,
-    growthSuggestions: [
-      `Post 3 ${signal.contentTypes[0].toLowerCase()} per week.`,
-      `Focus on ${signal.categories[0].toLowerCase()} angles.`,
-      `Use ${getLanguageStyle(signal, profile.language).toLowerCase()} for stronger trust.`
-    ],
     growthTasks: buildGrowthTasks(profile, signal),
     gamification,
     matchSignals: {
@@ -601,19 +596,12 @@ export async function generateContentPlan(profile) {
   const signal = getNicheSignal(profile.niche);
   const weeklyPlan = buildWeeklyPlan(profile, signal);
   const contentIdeas = buildContentIdeas(profile);
-  const suggestedBrandDeals = buildBrandMatches(profile, buildAudienceSummary(profile, signal)).map((item) => ({
-    brand: item.brand,
-    fit: item.fit,
-    angle: item.reason,
-    estimatedValue: item.estimatedValue
-  }));
 
   await wait();
 
   return {
     weeklyPlan,
     contentIdeas,
-    suggestedBrandDeals,
     contentPillars: ["Trust", "Utility", "Product proof"],
     campaignReadiness: clamp(72 + Math.round(toNumber(profile.followers) / 14000), 72, 95),
     narrativeAngle: `${signal.bestPerformer} works best for this audience.`,
@@ -693,12 +681,7 @@ export async function generateCampaignStrategy(input, options = {}) {
   return {
     campaignName: `${category} ${input.goal} Sprint`,
     headline: `AI recommends a ${category.toLowerCase()} creator push for ${input.desiredOutcome.toLowerCase()}.`,
-    strategy: `Lead with ${CAMPAIGN_HINTS[input.goal] || "simple creator content"}. Keep the message local, clear, and proof-led so ${input.targetAudience.toLowerCase()} moves faster from view to action.`,
-    strategyBullets: [
-      `Goal: ${input.goal}`,
-      `Audience: ${input.targetAudience}`,
-      `Geography: ${input.geography}`
-    ],
+    strategy: `Lead with ${CAMPAIGN_HINTS[input.goal] || "simple creator content"}. Keep it clear, local, and proof-led.`,
     idealCreatorProfile: [
       `${category} creator with 6%+ engagement`,
       `Strong fit in ${input.geography}`,
@@ -739,17 +722,13 @@ export async function generateCampaignStrategy(input, options = {}) {
       ? `Using saved ${options.creatorSession.profile.niche.toLowerCase()} creator intelligence`
       : "Using live creator discovery data",
     successMetric: `Optimize for ${input.desiredOutcome.toLowerCase()}`,
-    audiencePulse: `${input.targetAudience} reacts best to simple proof, short hooks, and clear CTAs.`,
     creativeDirection: `Keep it simple: show the result first, explain in 2 points, then end with one action.`,
     testingPlan: [
       "Test one hook with urgency",
       "Test one creator with stronger proof",
       "Keep CTA identical across creators"
     ],
-    nextAction: "Approve the top 3 creators and send the brief.",
-    creatorFitNote: topCreator
-      ? `${topCreator.name} is the lead pick at ${topCreator.matchPercent}% because the audience and category align well.`
-      : "AI is ready to shortlist creators once the brief is complete."
+    nextAction: "Approve the top 3 creators and send the brief."
   };
 }
 
@@ -783,7 +762,7 @@ export async function generateAnalytics(campaign, options = {}) {
     phase: "Launch week",
     owner: "AI Campaign Coach",
     launchWindow: "This week",
-    overview: `${strategy.campaignName} is live with ${matchedCreators.length} creators. AI is watching views, clicks, and conversions to tell the team what to do next.`,
+    overview: `${strategy.campaignName} is live with ${matchedCreators.length} creators. AI is tracking views, clicks, and conversions.`,
     analytics: [
       {
         label: "Views",
@@ -812,7 +791,7 @@ export async function generateAnalytics(campaign, options = {}) {
     ],
     health: {
       headline: "Campaign is tracking above baseline",
-      summary: `AI sees the best response from ${matchedCreators[0]?.name || "the top creator"} and wants more proof-led edits in the next 24 hours.`,
+      summary: `Best response is from ${matchedCreators[0]?.name || "the top creator"}. Ask for one more proof-led edit.`,
       metrics: [
         { label: "Creators live", value: matchedCreators.length },
         { label: "Best channel", value: strategy.platformMix?.[0] || "Reels" },

@@ -1,13 +1,8 @@
 export const navigationItems = [
   {
-    href: "/",
-    label: "Home",
-    shortLabel: "Home"
-  },
-  {
     href: "/creator",
     label: "Creator",
-    shortLabel: "Creator"
+    shortLabel: "Create"
   },
   {
     href: "/brand-builder",
@@ -16,7 +11,7 @@ export const navigationItems = [
   },
   {
     href: "/workspace",
-    label: "Workspace",
-    shortLabel: "Work"
+    label: "Live",
+    shortLabel: "Live"
   }
 ];
